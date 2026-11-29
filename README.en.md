@@ -347,7 +347,7 @@ makes more sense.
 
 **Exact versions:** plain `appctl -h` prints the version of every
 component on offer. PHP's is read from the built image
-(`appctl/php-pg:8.5.12-...`), so it reflects the real patch, not a fixed string.
+(`appctl/php-pg:8.5.13-fpm-alpine-...`), so it reflects the real patch, not a fixed string.
 | `sftp` | sshd with chroot, dedicated port, volume shared with the app |
 | `cron` | the client's crontab, run inside the app container |
 | `s3` | Garage: an S3-compatible store **per project**, for any stack |

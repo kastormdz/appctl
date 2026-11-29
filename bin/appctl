@@ -119,7 +119,7 @@ ALL_COMPONENTS = RUNTIMES | DATABASES | {"sftp", "cron", "s3"} | COMPLEMENTOS
 # Tags resueltos contra Docker Hub en `create` y escritos FIJOS en el compose.
 # Ver README: un contenedor corriendo no se actualiza solo.
 DEFAULT_TAGS = {
-    "php": os.environ.get("APPCTL_PHP_TAG", "8.5-fpm-alpine"),
+    "php": os.environ.get("APPCTL_PHP_TAG", "8.5.13-fpm-alpine"),
     "psql": os.environ.get("APPCTL_PG_TAG", "18-alpine"),
     "mysql": os.environ.get("APPCTL_MYSQL_TAG", "11.8"),
     # Garage (S3 self-hosted). Es una imagen oficial del proyecto, no un

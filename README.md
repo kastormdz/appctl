@@ -347,7 +347,7 @@ tiene más sentido.
 
 **Versiones exactas:** `appctl -h` sin parámetros imprime la versión de cada
 componente que se ofrece. La de PHP se lee de la imagen construida
-(`appctl/php-pg:8.5.12-...`), así que refleja el patch real y no un texto fijo.
+(`appctl/php-pg:8.5.13-fpm-alpine-...`), así que refleja el patch real y no un texto fijo.
 
 | `sftp` | sshd con chroot, puerto dedicado, volumen compartido con la app |
 | `cron` | crontab del cliente, ejecutado dentro del contenedor de la app |
