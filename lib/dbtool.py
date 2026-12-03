@@ -587,6 +587,9 @@ def hba_bloque(db: str, subnet: str, allows: list[dict]) -> str:
         if not usuario or not origen:
             continue
         _validate_ident(usuario)
+        # normalizar tambien aca: states viejos guardaron la IP pelada (sin
+        # /32) y pg_hba la rechaza; asi se auto-reparan al re-aplicar.
+        origen = _normalize_cidr(origen, "postgres")
         lineas.append(
             f"host    {db:<10} {usuario:<14} {origen:<22} scram-sha-256")
     lineas += [
@@ -665,6 +668,24 @@ def hba_aplicar(project_dir: str | Path, stack: str,
                       "  el archivo se aplica solo en el proximo reinicio de "
                       "la base: appctl <p> restart")
 
+    # pg_reload_conf() devuelve 't' AUNQUE el archivo tenga errores: postgres
+    # NO recarga y sigue con las reglas viejas (medido: una IP sin /32 hacia
+    # que leyera 'scram-sha-256' como mascara). Se pregunta por la vista
+    # pg_hba_file_rules, que expone el error por linea.
+    vr = subprocess.run(
+        ["docker", "exec", *_pw_flag(project_dir, stack),
+         f"{project_dir.name}_db", "sh", "-c",
+         "psql -U $(printenv POSTGRES_USER) -d $(printenv POSTGRES_DB) -tAc "
+         "\"SELECT coalesce(string_agg(line_number || ': ' || error, ' | '), '')\n"
+         "FROM pg_hba_file_rules WHERE error IS NOT NULL\""],
+        capture_output=True, text=True, timeout=60)
+    errs = (vr.stdout or "").strip()
+    if errs:
+        raise DbError(
+            "pg_hba.conf tiene lineas INVALIDAS (postgres NO las aplico):\n"
+            f"  {errs[:400]}\n"
+            "  el archivo quedo escrito pero las reglas viejas siguen activas.")
+
     detalle = ", ".join(f"{a['user']}@{a['cidr']}" for a in allows) or "(nadie externo)"
     return (f"pg_hba: allow-list activa ({len(allows)} origen/es: {detalle})\n"
             f"  red del proyecto: {subnet or '(no se pudo leer)'}\n"
@@ -693,7 +714,11 @@ def _normalize_cidr(cidr: str, kind: str) -> str:
                 f"  la red es {net.network_address}/{net.prefixlen}; "
                 f"escribila asi.")
         if net.prefixlen == 32:
-            return str(net.network_address)
+            # OJO: pg_hba NO acepta una IP pelada. Con "192.168.1.5" lee el
+            # campo siguiente (scram-sha-256) como MASCARA y falla con
+            # 'invalid IP mask ... Name does not resolve' -> el archivo NO se
+            # recarga y el grant no aplica en silencio. Siempre /32.
+            return f"{net.network_address}/32"
         return str(net)
 
     # MariaDB no entiende CIDR en la columna Host: usa '%' o comodines por

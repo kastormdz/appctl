@@ -25,7 +25,7 @@ def check(ok, msg, detalle=""):
 
 print("=== normalizacion del origen")
 casos = [
-    ("192.168.33.66", "php-postgres-sftp", "192.168.33.66"),
+    ("192.168.33.66", "php-postgres-sftp", "192.168.33.66/32"),
     ("192.168.0.0/24", "php-postgres-sftp", "192.168.0.0/24"),
     ("  10.20.0.0/16 ", "php-postgres-sftp", "10.20.0.0/16"),
     ("192.168.33.66", "php-mysql-sftp", "192.168.33.66"),
@@ -58,6 +58,8 @@ check("192.168.33.66" in b and "192.168.0.0/24" in b, "lista los origenes del gr
 check("host    all   all   all                    reject" in b, "termina en reject")
 i_ultimo_allow = max(b.index("192.168.33.66"), b.index("192.168.0.0/24"))
 check(i_ultimo_allow < b.index("reject"), "el reject va DESPUES de las permitidas")
+check("pg_hba_file_rules" in pathlib.Path(RAIZ / "lib" / "dbtool.py").read_text(),
+      "verifica con pg_hba_file_rules que el archivo se haya aplicado de verdad")
 check("172.16.0.0/12" not in b and "192.168.0.0/16  " not in b,
       "no re-abre las redes anchas viejas (172.16/12, 192.168/16)")
 check(b.count("reject") == 1, "un solo reject")
